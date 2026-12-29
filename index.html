@@ -1,0 +1,1156 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7fb">
+  <title>Quarterly Utilization Tracker</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #17243b;
+      background: #f5f7fb;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      --muted: #65738a;
+      --line: #e2e8f0;
+      --blue: #315ee8;
+      --green: #14805e;
+      --amber: #a45b08;
+      --red: #b42318;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; min-width: 320px; }
+    button, input, select { font: inherit; }
+    .page { width: min(1120px, calc(100% - 36px)); margin: 42px auto 64px; }
+    header { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; margin-bottom: 28px; }
+    h1 { margin: 0 0 8px; font-size: clamp(1.7rem, 3vw, 2.25rem); letter-spacing: -0.04em; }
+    h2 { margin: 0; font-size: 1.1rem; letter-spacing: -0.02em; }
+    p { margin: 0; }
+    .subtitle, .muted, .hint { color: var(--muted); }
+    .subtitle { line-height: 1.55; max-width: 670px; }
+    .header-tools { display: grid; width: min(350px, 100%); gap: 9px; }
+    .portable-actions { display: grid; gap: 6px; }
+    .portable-message { min-height: 1em; color: var(--green); font-size: .79rem; }
+    .period { display: flex; gap: 10px; align-items: center; padding: 10px 12px; background: white; border: 1px solid var(--line); border-radius: 12px; white-space: nowrap; }
+    .period label { color: var(--muted); font-size: .88rem; }
+    .period select, .period input { padding: 5px 7px; border: 1px solid var(--line); border-radius: 7px; color: inherit; background: white; }
+    .period input { width: 76px; }
+    .notice { margin: -10px 0 20px; padding: 12px 14px; border-radius: 9px; background: #fff4e5; color: #75420a; font-size: .9rem; }
+    .notice[hidden] { display: none; }
+    .cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px; }
+    .card, .panel { background: white; border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 2px 6px rgb(23 36 59 / 3%); }
+    .card { padding: 19px 20px; min-height: 130px; }
+    .card-label { color: var(--muted); font-size: .84rem; font-weight: 600; }
+    .card-value { margin-top: 12px; font-size: clamp(1.6rem, 3vw, 2.05rem); font-weight: 700; letter-spacing: -0.04em; }
+    .card-detail { margin-top: 5px; font-size: .81rem; color: var(--muted); }
+    .hours-adjustment { margin-top: 8px; }
+    .hours-adjustment-trigger { padding: 3px 0; font-size: .78rem; }
+    .hours-editor { display: grid; gap: 8px; margin-top: 8px; }
+    .hours-editor[hidden], .report-fields[hidden] { display: none; }
+    .hours-editor label { display: grid; gap: 5px; font-size: .78rem; font-weight: 600; }
+    .hours-editor input { width: 100%; padding: 7px 8px; border: 1px solid #cbd5e1; border-radius: 7px; color: inherit; }
+    .hours-actions { display: flex; flex-wrap: wrap; gap: 5px; }
+    .hours-actions .primary, .hours-actions .secondary { padding: 6px 8px; font-size: .74rem; }
+    .hours-message { min-height: 1.1em; color: var(--muted); font-size: .75rem; }
+    .status { color: var(--green); }
+    .status.behind { color: var(--amber); }
+    .status.missed { color: var(--red); }
+    .progress-panel { padding: 18px 20px 20px; margin-bottom: 22px; }
+    .progress-top { display: flex; justify-content: space-between; gap: 18px; margin-bottom: 12px; font-size: .9rem; }
+    .progress-top span:last-child { color: var(--muted); text-align: right; }
+    .report-panel { margin-bottom: 22px; }
+    .report-controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 12px; align-items: end; margin-bottom: 14px; }
+    .report-fields { display: contents; }
+    .report-controls label { display: grid; gap: 7px; font-size: .85rem; font-weight: 600; }
+    .report-controls select, .report-controls input { width: 100%; padding: 9px 10px; border: 1px solid #cbd5e1; border-radius: 8px; color: inherit; background: white; }
+    .report-results { margin-top: 20px; }
+    .report-status { margin: 0 0 14px; color: var(--muted); font-size: .88rem; }
+    .report-error { min-height: 1.2em; margin: 0; color: var(--red); font-size: .84rem; }
+    .report-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; align-items: end; margin: 18px 0 8px; }
+    .report-filters label { display: grid; gap: 7px; font-size: .84rem; font-weight: 600; }
+    .report-filters input { width: 100%; padding: 9px 10px; border: 1px solid #cbd5e1; border-radius: 8px; color: inherit; background: white; }
+    .report-filters .secondary { justify-self: start; }
+    .report-filter-count { align-self: center; color: var(--muted); font-size: .82rem; }
+    .sort-button { display: inline-flex; align-items: center; gap: 5px; padding: 0; background: transparent; color: inherit; font-size: inherit; font-weight: inherit; text-align: left; }
+    .sort-button:hover { color: var(--blue); }
+    .sort-indicator { color: var(--blue); }
+    .track { height: 10px; overflow: hidden; background: #edf1f7; border-radius: 99px; }
+    .fill { height: 100%; width: 0; background: var(--blue); border-radius: inherit; transition: width .2s ease; }
+    .panels { display: grid; grid-template-columns: minmax(290px, .75fr) minmax(0, 1.5fr); gap: 18px; align-items: start; }
+    .panel { padding: 21px; }
+    .panel-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 18px; }
+    .panel-heading .muted { font-size: .83rem; }
+    .form { display: grid; gap: 14px; }
+    .form label { display: grid; gap: 7px; font-size: .87rem; font-weight: 600; }
+    .form input { width: 100%; padding: 10px 11px; border: 1px solid #cbd5e1; border-radius: 8px; color: inherit; background: white; }
+    .form input:focus, .period select:focus, .period input:focus, button:focus-visible { outline: 3px solid rgb(49 94 232 / 20%); outline-offset: 1px; border-color: var(--blue); }
+    .hint { font-size: .78rem; line-height: 1.45; font-weight: 400; }
+    button { border: 0; cursor: pointer; }
+    .primary { padding: 10px 14px; border-radius: 8px; background: var(--blue); color: white; font-weight: 650; }
+    .primary:hover { background: #244bc2; }
+    .primary:disabled { background: #aab7d9; cursor: not-allowed; }
+    .secondary { padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px; background: white; color: var(--muted); font-weight: 600; }
+    .secondary:hover { background: #f5f7fb; color: #17243b; }
+    .entry-message { min-height: 1.2em; color: var(--muted); font-size: .83rem; }
+    .entry-message.error { color: var(--red); }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    th { padding: 0 8px 11px; color: var(--muted); font-size: .76rem; font-weight: 650; }
+    td { padding: 12px 8px; border-top: 1px solid var(--line); font-size: .89rem; }
+    td.numeric, th.numeric { text-align: right; }
+    .actions { display: flex; justify-content: flex-end; gap: 5px; }
+    .edit, .delete { padding: 5px 7px; border-radius: 6px; background: transparent; font-size: .8rem; }
+    .edit { color: var(--blue); }
+    .edit:hover { background: #eef2ff; }
+    .delete { color: var(--muted); }
+    .delete:hover { background: #fff1f0; color: var(--red); }
+    .empty { padding: 26px 8px; text-align: center; color: var(--muted); font-size: .9rem; }
+    .footnote { margin-top: 17px; color: var(--muted); font-size: .79rem; line-height: 1.55; }
+    @media (max-width: 850px) {
+      .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .panels { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 600px) {
+      .page { width: min(100% - 24px, 1120px); margin-top: 25px; }
+      header { flex-direction: column; }
+      .header-tools { width: 100%; }
+      .period { width: 100%; justify-content: space-between; }
+      .card { padding: 16px; min-height: 118px; }
+      .card-value { font-size: 1.55rem; }
+      .progress-panel, .panel { padding: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header>
+      <div>
+        <h1>Quarterly Utilization</h1>
+        <p class="subtitle">Track your productive hours against your 65% bonus target. Your quarter is measured as a whole, so quieter days can balance out with busier ones.</p>
+      </div>
+      <div class="header-tools">
+        <div class="period" aria-label="Select quarter">
+          <label for="quarter">Period</label>
+          <select id="quarter" aria-label="Quarter">
+            <option value="1">Q1</option>
+            <option value="2">Q2</option>
+            <option value="3">Q3</option>
+            <option value="4">Q4</option>
+          </select>
+          <input id="year" type="number" min="2020" max="2100" aria-label="Year">
+        </div>
+        <div class="portable-actions">
+          <button id="download-portable" class="secondary" type="button">Download portable copy</button>
+          <p class="hint">The new HTML includes saved entries and quarter adjustments. Use the newest download as your primary file and export again after changes. It contains assignment names, so store it securely.</p>
+          <p id="portable-message" class="portable-message" role="status" aria-live="polite"></p>
+        </div>
+      </div>
+    </header>
+
+    <div id="notice" class="notice" role="status" hidden></div>
+
+    <section class="cards" aria-label="Quarterly summary">
+      <article class="card">
+        <div class="card-label">Utilization to date</div>
+        <div id="utilization" class="card-value">—</div>
+        <div id="utilization-detail" class="card-detail">productive hours / elapsed work hours</div>
+      </article>
+      <article class="card">
+        <div class="card-label">Quarter target</div>
+        <div id="target" class="card-value">—</div>
+        <div id="target-detail" class="card-detail">productive hours needed for 65%</div>
+        <div class="hours-adjustment">
+          <button id="adjust-scheduled-hours" class="edit hours-adjustment-trigger" type="button">Adjust scheduled hours</button>
+          <form id="scheduled-hours-form" class="hours-editor" hidden>
+            <label for="scheduled-hours-input">Total hours this quarter
+              <input id="scheduled-hours-input" type="number" min="0.25" step="0.25" required>
+            </label>
+            <span id="scheduled-hours-hint" class="hint"></span>
+            <div class="hours-actions">
+              <button class="primary" type="submit">Save hours</button>
+              <button id="reset-scheduled-hours" class="secondary" type="button">Use calendar</button>
+              <button id="cancel-scheduled-hours" class="secondary" type="button">Cancel</button>
+            </div>
+            <p id="scheduled-hours-message" class="hours-message" aria-live="polite"></p>
+          </form>
+        </div>
+      </article>
+      <article class="card">
+        <div class="card-label">Still needed</div>
+        <div id="needed" class="card-value">—</div>
+        <div id="needed-detail" class="card-detail">productive hours to reach the target</div>
+      </article>
+      <article class="card">
+        <div class="card-label">Remaining workdays</div>
+        <div id="remaining" class="card-value">—</div>
+        <div id="remaining-detail" class="card-detail">days left in this quarter</div>
+      </article>
+    </section>
+
+    <section class="panel progress-panel" aria-label="Target progress">
+      <div class="progress-top">
+        <strong id="progress-label">Quarter target progress</strong>
+        <span id="pace-label">Log your productive hours to get started.</span>
+      </div>
+      <div class="track" role="progressbar" aria-label="Productive hours toward quarter target" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div id="progress-fill" class="fill"></div>
+      </div>
+    </section>
+
+    <section class="panel report-panel" aria-labelledby="report-heading">
+      <div class="panel-heading">
+        <h2 id="report-heading">Reports</h2>
+        <span class="muted">Review utilization and assignment hours for a chosen period.</span>
+      </div>
+      <form id="report-form">
+        <div class="report-controls">
+          <label for="report-type">Report period
+            <select id="report-type">
+              <option value="quarter">Quarter</option>
+              <option value="range">Custom date range</option>
+            </select>
+          </label>
+          <div id="report-quarter-fields" class="report-fields">
+            <label for="report-quarter">Quarter
+              <select id="report-quarter">
+                <option value="1">Q1</option>
+                <option value="2">Q2</option>
+                <option value="3">Q3</option>
+                <option value="4">Q4</option>
+              </select>
+            </label>
+            <label for="report-year">Year
+              <input id="report-year" type="number" min="2020" max="2100" required>
+            </label>
+          </div>
+          <div id="report-range-fields" class="report-fields" hidden>
+            <label for="report-start">From
+              <input id="report-start" type="date" min="2020-01-01" required>
+            </label>
+            <label for="report-end">To
+              <input id="report-end" type="date" min="2020-01-01" required>
+            </label>
+          </div>
+          <button class="primary" type="submit">Generate report</button>
+        </div>
+      </form>
+      <p class="footnote">Quarter reports use the full quarter schedule, including any manual hours override, with productive hours logged so far. Custom ranges use the calendar estimate; their 65% comparison is for reference only because bonus eligibility is based on the full quarter.</p>
+      <p id="report-error" class="report-error" role="alert"></p>
+      <div id="report-results" class="report-results" hidden>
+        <div id="report-period-label" class="panel-heading"></div>
+        <div class="cards" aria-label="Report summary">
+          <article class="card">
+            <div class="card-label">Productive hours</div>
+            <div id="report-productive" class="card-value">—</div>
+            <div id="report-productive-detail" class="card-detail"></div>
+          </article>
+          <article class="card">
+            <div class="card-label">Scheduled hours</div>
+            <div id="report-scheduled" class="card-value">—</div>
+            <div id="report-scheduled-detail" class="card-detail"></div>
+          </article>
+          <article class="card">
+            <div class="card-label">Utilization</div>
+            <div id="report-utilization" class="card-value">—</div>
+            <div class="card-detail">productive hours / scheduled hours</div>
+          </article>
+          <article class="card">
+            <div class="card-label">65% target</div>
+            <div id="report-target" class="card-value">—</div>
+            <div class="card-detail">productive hours needed</div>
+          </article>
+        </div>
+        <p id="report-status" class="report-status"></p>
+        <div class="report-filters" aria-label="Filter report entries">
+          <label for="report-filter-date">Specific day
+            <input id="report-filter-date" type="date">
+          </label>
+          <label for="report-filter-project">Customer / project contains
+            <input id="report-filter-project" type="search" maxlength="120" placeholder="Type a name to filter">
+          </label>
+          <button id="clear-report-filters" class="secondary" type="button">Clear filters</button>
+          <span id="report-filter-count" class="report-filter-count" aria-live="polite"></span>
+        </div>
+        <p class="hint">Filters apply to the assignment rows below; summary figures above still cover the full selected period.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th id="report-date-header" scope="col" aria-sort="ascending">
+                  <button class="sort-button" type="button" data-sort="date">Date <span class="sort-indicator" aria-hidden="true">▲</span></button>
+                </th>
+                <th id="report-project-header" scope="col">
+                  <button class="sort-button" type="button" data-sort="project">Customer / project <span class="sort-indicator" aria-hidden="true"></span></button>
+                </th>
+                <th id="report-hours-header" scope="col" class="numeric">
+                  <button class="sort-button" type="button" data-sort="hours">Productive hours <span class="sort-indicator" aria-hidden="true"></span></button>
+                </th>
+              </tr>
+            </thead>
+            <tbody id="report-entries"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <div class="panels">
+      <section class="panel">
+        <div class="panel-heading">
+          <h2>Log productive hours</h2>
+        </div>
+        <form id="entry-form" class="form">
+          <label for="entry-date">Work date
+            <input id="entry-date" type="date" required>
+            <span class="hint">You can add or correct any workday in this quarter up to today.</span>
+          </label>
+          <label for="entry-description">Customer or project
+            <input id="entry-description" type="text" maxlength="120" placeholder="e.g. Acme — migration planning" required>
+            <span class="hint">Name the customer, project, or assignment. You can change it later.</span>
+          </label>
+          <label for="entry-hours">Productive hours
+            <input id="entry-hours" type="number" min="0" max="8" step="0.25" placeholder="e.g. 5.5" required>
+            <span class="hint">Enter the hours assigned to customer or project work (0–8 hours).</span>
+          </label>
+          <button id="save-button" class="primary" type="submit">Save hours</button>
+          <button id="cancel-edit" class="secondary" type="button" hidden>Cancel edit</button>
+          <p id="entry-message" class="entry-message" aria-live="polite"></p>
+        </form>
+        <p class="footnote">Workdays are Monday–Friday, 8 hours each, excluding Polish public holidays. Entries are saved in this browser on this device.</p>
+      </section>
+
+      <section class="panel">
+        <div class="panel-heading">
+          <h2>Daily entries</h2>
+          <span id="entry-count" class="muted"></span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th scope="col">Date</th><th scope="col">Customer / project</th><th scope="col" class="numeric">Productive hours</th><th scope="col"><span class="sr-only">Actions</span></th></tr>
+            </thead>
+            <tbody id="entries"></tbody>
+          </table>
+        </div>
+        <p class="footnote">Each row is a separate assignment. Use Edit to change its date, customer/project, or hours.</p>
+      </section>
+    </div>
+  </main>
+  <style>.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }</style>
+
+  <script id="portable-data" type="application/json" data-portable-id="">{"version":1,"id":"","entries":[],"scheduledHoursOverrides":{}}</script>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const portableDataElement = document.getElementById("portable-data");
+      const portableId = portableDataElement ? portableDataElement.getAttribute("data-portable-id") || "" : "";
+      const storageNamespace = portableId ? `-portable-${portableId}` : "";
+      const STORAGE_KEY = `quarterly-utilization-entries-v1${storageNamespace}`;
+      const HOURS_OVERRIDE_STORAGE_KEY = `quarterly-utilization-hours-overrides-v1${storageNamespace}`;
+      const TARGET_RATE = 0.65;
+      const HOURS_PER_DAY = 8;
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const todayKey = toKey(today);
+      const quarterControl = document.getElementById("quarter");
+      const yearControl = document.getElementById("year");
+      const dateControl = document.getElementById("entry-date");
+      const descriptionControl = document.getElementById("entry-description");
+      const hoursControl = document.getElementById("entry-hours");
+      const form = document.getElementById("entry-form");
+      const saveButton = document.getElementById("save-button");
+      const cancelEditButton = document.getElementById("cancel-edit");
+      const notice = document.getElementById("notice");
+      const entryMessage = document.getElementById("entry-message");
+      const reportForm = document.getElementById("report-form");
+      const reportType = document.getElementById("report-type");
+      const reportQuarterFields = document.getElementById("report-quarter-fields");
+      const reportRangeFields = document.getElementById("report-range-fields");
+      const reportQuarter = document.getElementById("report-quarter");
+      const reportYear = document.getElementById("report-year");
+      const reportStart = document.getElementById("report-start");
+      const reportEnd = document.getElementById("report-end");
+      const reportResults = document.getElementById("report-results");
+      const reportError = document.getElementById("report-error");
+      const reportDateFilter = document.getElementById("report-filter-date");
+      const reportProjectFilter = document.getElementById("report-filter-project");
+      const reportFilterCount = document.getElementById("report-filter-count");
+      const scheduledHoursForm = document.getElementById("scheduled-hours-form");
+      const scheduledHoursInput = document.getElementById("scheduled-hours-input");
+      const scheduledHoursHint = document.getElementById("scheduled-hours-hint");
+      const scheduledHoursMessage = document.getElementById("scheduled-hours-message");
+      const adjustScheduledHoursButton = document.getElementById("adjust-scheduled-hours");
+      const downloadPortableButton = document.getElementById("download-portable");
+      const portableMessage = document.getElementById("portable-message");
+      let entries = [];
+      let scheduledHoursOverrides = {};
+      let portableData = null;
+      let reportSortColumn = "date";
+      let reportSortDirection = "asc";
+      let editingId = null;
+
+      function toKey(date) {
+        return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-");
+      }
+
+      function dateFromKey(key) {
+        const parts = key.split("-").map(Number);
+        return new Date(parts[0], parts[1] - 1, parts[2]);
+      }
+
+      function quarterBounds(year, quarter) {
+        const startMonth = (quarter - 1) * 3;
+        return {
+          start: new Date(year, startMonth, 1),
+          end: new Date(year, startMonth + 3, 0)
+        };
+      }
+
+      function easterSunday(year) {
+        const a = year % 19;
+        const b = Math.floor(year / 100);
+        const c = year % 100;
+        const d = Math.floor(b / 4);
+        const e = b % 4;
+        const f = Math.floor((b + 8) / 25);
+        const g = Math.floor((b - f + 1) / 3);
+        const h = (19 * a + b - d - g + 15) % 30;
+        const i = Math.floor(c / 4);
+        const k = c % 4;
+        const l = (32 + 2 * e + 2 * i - h - k) % 7;
+        const m = Math.floor((a + 11 * h + 22 * l) / 451);
+        const month = Math.floor((h + l - 7 * m + 114) / 31);
+        const day = ((h + l - 7 * m + 114) % 31) + 1;
+        return new Date(year, month - 1, day);
+      }
+
+      function polishHolidays(year) {
+        const dates = [
+          `${year}-01-01`, `${year}-01-06`, `${year}-05-01`, `${year}-05-03`,
+          `${year}-08-15`, `${year}-11-01`, `${year}-11-11`,
+          `${year}-12-25`, `${year}-12-26`
+        ];
+        if (year >= 2025) dates.push(`${year}-12-24`);
+        const easter = easterSunday(year);
+        const easterMonday = new Date(easter);
+        easterMonday.setDate(easterMonday.getDate() + 1);
+        const corpusChristi = new Date(easter);
+        corpusChristi.setDate(corpusChristi.getDate() + 60);
+        dates.push(toKey(easterMonday), toKey(corpusChristi));
+        return new Set(dates);
+      }
+
+      function holidaysBetween(start, end) {
+        const dates = new Set();
+        for (let year = start.getFullYear(); year <= end.getFullYear(); year++) {
+          for (const date of polishHolidays(year)) dates.add(date);
+        }
+        return dates;
+      }
+
+      function isWorkday(date, holidays) {
+        return date.getDay() !== 0 && date.getDay() !== 6 && !holidays.has(toKey(date));
+      }
+
+      function countWorkdays(start, end, holidays) {
+        if (start > end) return 0;
+        let count = 0;
+        const date = new Date(start);
+        while (date <= end) {
+          if (isWorkday(date, holidays)) count++;
+          date.setDate(date.getDate() + 1);
+        }
+        return count;
+      }
+
+      function formatHours(value) {
+        return `${new Intl.NumberFormat("pl-PL", { maximumFractionDigits: 2 }).format(value)} h`;
+      }
+
+      function formatDate(key) {
+        return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" }).format(dateFromKey(key));
+      }
+
+      function setNotice(message) {
+        notice.textContent = message;
+        notice.hidden = !message;
+      }
+
+      function readPortableData() {
+        if (!portableId) return null;
+        try {
+          const parsed = JSON.parse(portableDataElement.textContent);
+          const validEntries = parsed && parsed.version === 1 && parsed.id === portableId &&
+            Array.isArray(parsed.entries) && parsed.entries.every(entry =>
+              entry && typeof entry.id === "string" &&
+              /^\d{4}-\d{2}-\d{2}$/.test(entry.date) &&
+              Number.isFinite(entry.hours) && entry.hours >= 0 && entry.hours <= HOURS_PER_DAY &&
+              typeof entry.description === "string"
+            );
+          const validOverrides = parsed && parsed.scheduledHoursOverrides &&
+            typeof parsed.scheduledHoursOverrides === "object" &&
+            !Array.isArray(parsed.scheduledHoursOverrides) &&
+            Object.entries(parsed.scheduledHoursOverrides).every(([key, value]) =>
+              /^(202\d|20[3-9]\d|2100)-Q[1-4]$/.test(key) &&
+              typeof value === "number" && Number.isFinite(value) && value > 0 &&
+              Math.round(value * 4) === value * 4
+            );
+          if (!validEntries || !validOverrides) throw new Error("Portable tracker data is invalid.");
+          return {
+            entries: parsed.entries,
+            scheduledHoursOverrides: parsed.scheduledHoursOverrides
+          };
+        } catch (error) {
+          setNotice("The data embedded in this portable copy could not be read. Existing browser data was not changed.");
+          console.error("Could not read portable tracker data:", error);
+          return null;
+        }
+      }
+
+      function loadEntries() {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY);
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            if (Array.isArray(parsed)) {
+              const validEntries = parsed.every(entry =>
+                entry && typeof entry.id === "string" &&
+                /^\d{4}-\d{2}-\d{2}$/.test(entry.date) &&
+                Number.isFinite(entry.hours) && entry.hours >= 0 && entry.hours <= HOURS_PER_DAY &&
+                typeof entry.description === "string"
+              );
+              if (!validEntries) throw new Error("Stored assignment entries are invalid.");
+              entries = parsed;
+            } else if (parsed && typeof parsed === "object") {
+              entries = Object.entries(parsed).map(([date, hours]) => {
+                const value = Number(hours);
+                if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(value) || value < 0 || value > HOURS_PER_DAY) {
+                  throw new Error("Stored daily entries are invalid.");
+                }
+                return { id: `legacy-${date}`, date, hours: value, description: "" };
+              });
+            } else {
+              throw new Error("Stored entries have an unsupported format.");
+            }
+          } else if (portableData) {
+            entries = portableData.entries;
+          }
+        } catch (error) {
+          entries = portableData ? portableData.entries : [];
+          setNotice("Saved entries could not be loaded. The embedded portable copy will be used if available; browser data was not changed.");
+          console.error("Could not load utilization entries:", error);
+        }
+      }
+
+      function saveEntries(nextEntries) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(nextEntries));
+          entries = nextEntries;
+          return true;
+        } catch (error) {
+          setNotice("Your entry could not be saved in this browser. Check available storage and try again.");
+          console.error("Could not save utilization entries:", error);
+          return false;
+        }
+      }
+
+      function quarterKey(year, quarter) {
+        return `${year}-Q${quarter}`;
+      }
+
+      function hasQuarterHoursOverride(year, quarter) {
+        return Object.prototype.hasOwnProperty.call(scheduledHoursOverrides, quarterKey(year, quarter));
+      }
+
+      function getQuarterScheduledHours(year, quarter, calendarHours) {
+        const key = quarterKey(year, quarter);
+        return Object.prototype.hasOwnProperty.call(scheduledHoursOverrides, key)
+          ? scheduledHoursOverrides[key]
+          : calendarHours;
+      }
+
+      function loadScheduledHoursOverrides() {
+        try {
+          const saved = localStorage.getItem(HOURS_OVERRIDE_STORAGE_KEY);
+          if (!saved) {
+            if (portableData) scheduledHoursOverrides = portableData.scheduledHoursOverrides;
+            return;
+          }
+          const parsed = JSON.parse(saved);
+          if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+            throw new Error("Stored quarter hours overrides are not an object.");
+          }
+          const validOverrides = Object.entries(parsed).every(([key, value]) =>
+            /^(202\d|20[3-9]\d|2100)-Q[1-4]$/.test(key) &&
+            typeof value === "number" && Number.isFinite(value) && value > 0 &&
+            Math.round(value * 4) === value * 4
+          );
+          if (!validOverrides) throw new Error("Stored quarter hours overrides are invalid.");
+          scheduledHoursOverrides = parsed;
+        } catch (error) {
+          scheduledHoursOverrides = portableData ? portableData.scheduledHoursOverrides : {};
+          setNotice("Saved quarter-hour overrides could not be loaded. The embedded portable copy will be used if available.");
+          console.error("Could not load quarter hours overrides:", error);
+        }
+      }
+
+      function saveScheduledHoursOverrides(nextOverrides) {
+        try {
+          localStorage.setItem(HOURS_OVERRIDE_STORAGE_KEY, JSON.stringify(nextOverrides));
+          scheduledHoursOverrides = nextOverrides;
+          return true;
+        } catch (error) {
+          setNotice("Your quarter hours adjustment could not be saved in this browser. Check available storage and try again.");
+          console.error("Could not save quarter hours overrides:", error);
+          return false;
+        }
+      }
+
+      function getPeriod() {
+        const year = Number(yearControl.value);
+        const quarter = Number(quarterControl.value);
+        return { year, quarter, ...quarterBounds(year, quarter) };
+      }
+
+      function renderReport() {
+        reportError.textContent = "";
+        let start;
+        let end;
+        let periodLabel;
+        let selectedQuarter;
+        let selectedYear;
+
+        if (reportType.value === "quarter") {
+          const year = Number(reportYear.value);
+          const quarter = Number(reportQuarter.value);
+          if (!Number.isInteger(year) || year < 2020 || year > 2100) {
+            reportResults.hidden = true;
+            reportError.textContent = "Choose a report year from 2020 to 2100.";
+            return;
+          }
+          selectedYear = year;
+          selectedQuarter = quarter;
+          ({ start, end } = quarterBounds(year, quarter));
+          periodLabel = `Q${quarter} ${year}`;
+        } else {
+          if (!reportStart.value || !reportEnd.value) {
+            reportResults.hidden = true;
+            reportError.textContent = "Choose both dates for the report range.";
+            return;
+          }
+          start = dateFromKey(reportStart.value);
+          end = dateFromKey(reportEnd.value);
+          if (start > end) {
+            reportResults.hidden = true;
+            reportError.textContent = "The start date must be on or before the end date.";
+            return;
+          }
+          if (end > today) {
+            reportResults.hidden = true;
+            reportError.textContent = "Custom reports can include dates up to today.";
+            return;
+          }
+          periodLabel = `${formatDate(reportStart.value)} – ${formatDate(reportEnd.value)}`;
+        }
+
+        const holidays = holidaysBetween(start, end);
+        const workdays = countWorkdays(start, end, holidays);
+        const calendarHours = workdays * HOURS_PER_DAY;
+        const hasManualOverride = reportType.value === "quarter" &&
+          hasQuarterHoursOverride(selectedYear, selectedQuarter);
+        const scheduledHours = reportType.value === "quarter"
+          ? getQuarterScheduledHours(selectedYear, selectedQuarter, calendarHours)
+          : calendarHours;
+        const reportEntries = entries
+          .filter(entry => {
+            const date = dateFromKey(entry.date);
+            return date >= start && date <= end;
+          });
+        const productiveHours = reportEntries.reduce((sum, entry) => sum + entry.hours, 0);
+        const targetHours = scheduledHours * TARGET_RATE;
+        const utilization = scheduledHours ? productiveHours / scheduledHours * 100 : null;
+        const uniqueWorkdays = new Set(reportEntries.map(entry => entry.date)).size;
+
+        document.getElementById("report-period-label").textContent = `Report: ${periodLabel}`;
+        document.getElementById("report-productive").textContent = formatHours(productiveHours);
+        document.getElementById("report-productive-detail").textContent =
+          `${reportEntries.length} ${reportEntries.length === 1 ? "assignment" : "assignments"} across ${uniqueWorkdays} ${uniqueWorkdays === 1 ? "workday" : "workdays"}`;
+        document.getElementById("report-scheduled").textContent = formatHours(scheduledHours);
+        document.getElementById("report-scheduled-detail").textContent = hasManualOverride
+          ? `${workdays} calendar workdays; manual total (calendar: ${formatHours(calendarHours)})`
+          : `${workdays} ${workdays === 1 ? "workday" : "workdays"} × 8 h; Polish holidays excluded`;
+        document.getElementById("report-utilization").textContent = utilization === null
+          ? "—"
+          : `${new Intl.NumberFormat("en-GB", { maximumFractionDigits: 1 }).format(utilization)}%`;
+        document.getElementById("report-target").textContent = formatHours(targetHours);
+
+        const shortfall = Math.max(0, targetHours - productiveHours);
+        document.getElementById("report-status").textContent = scheduledHours === 0
+          ? "There are no scheduled workdays in this period."
+          : shortfall === 0
+            ? `The 65% target was met${productiveHours > targetHours ? ` by ${formatHours(productiveHours - targetHours)}` : ""}.`
+            : `${formatHours(shortfall)} short of the 65% target for this period.`;
+
+        const tbody = document.getElementById("report-entries");
+        tbody.replaceChildren();
+        const selectedDate = reportDateFilter.value;
+        const projectSearch = reportProjectFilter.value.trim().toLocaleLowerCase();
+        const visibleEntries = reportEntries
+          .filter(entry => {
+            const assignment = (entry.description || "No description").toLocaleLowerCase();
+            return (!selectedDate || entry.date === selectedDate) &&
+              (!projectSearch || assignment.includes(projectSearch));
+          })
+          .sort((a, b) => {
+            let comparison = 0;
+            if (reportSortColumn === "date") comparison = a.date.localeCompare(b.date);
+            if (reportSortColumn === "project") {
+              comparison = (a.description || "No description").localeCompare(b.description || "No description");
+            }
+            if (reportSortColumn === "hours") comparison = a.hours - b.hours;
+            if (comparison !== 0) return reportSortDirection === "asc" ? comparison : -comparison;
+            return a.date.localeCompare(b.date) ||
+              (a.description || "No description").localeCompare(b.description || "No description") ||
+              a.hours - b.hours;
+          });
+        reportFilterCount.textContent =
+          `Showing ${visibleEntries.length} of ${reportEntries.length} ${reportEntries.length === 1 ? "assignment" : "assignments"}`;
+
+        const sortHeaders = {
+          date: document.getElementById("report-date-header"),
+          project: document.getElementById("report-project-header"),
+          hours: document.getElementById("report-hours-header")
+        };
+        for (const column of Object.keys(sortHeaders)) {
+          const header = sortHeaders[column];
+          const indicator = header.querySelector(".sort-indicator");
+          if (column === reportSortColumn) {
+            header.setAttribute("aria-sort", reportSortDirection === "asc" ? "ascending" : "descending");
+            indicator.textContent = reportSortDirection === "asc" ? "▲" : "▼";
+          } else {
+            header.removeAttribute("aria-sort");
+            indicator.textContent = "";
+          }
+        }
+
+        if (!visibleEntries.length) {
+          const row = document.createElement("tr");
+          const cell = document.createElement("td");
+          cell.colSpan = 3;
+          cell.className = "empty";
+          cell.textContent = reportEntries.length
+            ? "No assignments match these filters."
+            : "No assignment entries in this period.";
+          row.append(cell);
+          tbody.append(row);
+        } else {
+          for (const entry of visibleEntries) {
+            const row = document.createElement("tr");
+            const dateCell = document.createElement("td");
+            dateCell.textContent = formatDate(entry.date);
+            const descriptionCell = document.createElement("td");
+            descriptionCell.textContent = entry.description || "No description";
+            const hoursCell = document.createElement("td");
+            hoursCell.className = "numeric";
+            hoursCell.textContent = formatHours(entry.hours);
+            row.append(dateCell, descriptionCell, hoursCell);
+            tbody.append(row);
+          }
+        }
+        reportResults.hidden = false;
+      }
+
+      function initializeReportControls() {
+        const { quarter, year, start, end } = getPeriod();
+        reportQuarter.value = String(quarter);
+        reportYear.value = String(year);
+        reportStart.min = "2020-01-01";
+        reportStart.max = todayKey;
+        reportEnd.min = "2020-01-01";
+        reportEnd.max = todayKey;
+        reportStart.value = toKey(start > today ? today : start);
+        reportEnd.value = toKey(end < today ? end : today);
+
+        function updateReportFields() {
+          const isRange = reportType.value === "range";
+          reportQuarterFields.hidden = isRange;
+          reportRangeFields.hidden = !isRange;
+          reportQuarter.disabled = isRange;
+          reportYear.disabled = isRange;
+          reportStart.disabled = !isRange;
+          reportEnd.disabled = !isRange;
+        }
+
+        reportType.addEventListener("change", updateReportFields);
+        reportForm.addEventListener("submit", event => {
+          event.preventDefault();
+          renderReport();
+        });
+        updateReportFields();
+      }
+
+      function initializeReportTableControls() {
+        reportDateFilter.max = todayKey;
+        const updateVisibleRows = () => {
+          if (!reportResults.hidden) renderReport();
+        };
+        reportDateFilter.addEventListener("input", updateVisibleRows);
+        reportProjectFilter.addEventListener("input", updateVisibleRows);
+        document.getElementById("clear-report-filters").addEventListener("click", () => {
+          reportDateFilter.value = "";
+          reportProjectFilter.value = "";
+          updateVisibleRows();
+        });
+        for (const button of document.querySelectorAll(".sort-button[data-sort]")) {
+          button.addEventListener("click", () => {
+            const column = button.getAttribute("data-sort");
+            if (reportSortColumn === column) {
+              reportSortDirection = reportSortDirection === "asc" ? "desc" : "asc";
+            } else {
+              reportSortColumn = column;
+              reportSortDirection = column === "hours" ? "desc" : "asc";
+            }
+            updateVisibleRows();
+          });
+        }
+      }
+
+      function initializeScheduledHoursControls() {
+        function closeEditor() {
+          scheduledHoursForm.hidden = true;
+          adjustScheduledHoursButton.hidden = false;
+        }
+
+        function currentQuarterCalendarHours() {
+          const { year, quarter, start, end } = getPeriod();
+          return {
+            year,
+            quarter,
+            hours: countWorkdays(start, end, polishHolidays(year)) * HOURS_PER_DAY
+          };
+        }
+
+        adjustScheduledHoursButton.addEventListener("click", () => {
+          const { year, quarter, hours: calendarHours } = currentQuarterCalendarHours();
+          scheduledHoursInput.value = String(getQuarterScheduledHours(
+            year,
+            quarter,
+            calendarHours
+          ));
+          scheduledHoursHint.textContent =
+            `Calendar estimate: ${formatHours(calendarHours)}. A manual total is spread evenly over quarter workdays for to-date estimates.`;
+          scheduledHoursMessage.textContent = "";
+          adjustScheduledHoursButton.hidden = true;
+          scheduledHoursForm.hidden = false;
+          scheduledHoursInput.focus();
+        });
+
+        scheduledHoursForm.addEventListener("submit", event => {
+          event.preventDefault();
+          const value = Number(scheduledHoursInput.value);
+          if (!Number.isFinite(value) || value <= 0 || Math.round(value * 4) !== value * 4) {
+            scheduledHoursMessage.textContent = "Enter a positive number of hours in quarter-hour increments.";
+            return;
+          }
+          const { year, quarter } = getPeriod();
+          const nextOverrides = {
+            ...scheduledHoursOverrides,
+            [quarterKey(year, quarter)]: value
+          };
+          if (saveScheduledHoursOverrides(nextOverrides)) {
+            scheduledHoursMessage.textContent = `Saved ${formatHours(value)} for Q${quarter} ${year}.`;
+            render();
+          }
+        });
+
+        document.getElementById("reset-scheduled-hours").addEventListener("click", () => {
+          const { year, quarter, hours: calendarHours } = currentQuarterCalendarHours();
+          const key = quarterKey(year, quarter);
+          if (!hasQuarterHoursOverride(year, quarter)) {
+            scheduledHoursMessage.textContent = "This quarter is already using calendar hours.";
+            return;
+          }
+          const nextOverrides = { ...scheduledHoursOverrides };
+          delete nextOverrides[key];
+          if (saveScheduledHoursOverrides(nextOverrides)) {
+            scheduledHoursInput.value = String(calendarHours);
+            scheduledHoursMessage.textContent = `Using the calendar estimate of ${formatHours(calendarHours)} for Q${quarter} ${year}.`;
+            render();
+          }
+        });
+
+        document.getElementById("cancel-scheduled-hours").addEventListener("click", () => {
+          closeEditor();
+          scheduledHoursMessage.textContent = "";
+        });
+
+        quarterControl.addEventListener("change", closeEditor);
+        yearControl.addEventListener("change", closeEditor);
+      }
+
+      function downloadPortableCopy() {
+        try {
+          const portableIdForCopy = `portable-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+          const payload = {
+            version: 1,
+            id: portableIdForCopy,
+            entries,
+            scheduledHoursOverrides
+          };
+          const copy = document.documentElement.cloneNode(true);
+          const dataElement = copy.querySelector("#portable-data");
+          if (!dataElement) throw new Error("Portable data element is missing.");
+
+          dataElement.setAttribute("data-portable-id", portableIdForCopy);
+          dataElement.textContent = JSON.stringify(payload)
+            .replace(/</g, "\\u003c")
+            .replace(/>/g, "\\u003e")
+            .replace(/&/g, "\\u0026")
+            .replace(/\u2028/g, "\\u2028")
+            .replace(/\u2029/g, "\\u2029");
+
+          const exportedHtml = `<!doctype html>\n${copy.outerHTML}`;
+          const blob = new Blob([exportedHtml], { type: "text/html;charset=utf-8" });
+          const objectUrl = URL.createObjectURL(blob);
+          const link = document.createElement("a");
+          link.href = objectUrl;
+          const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
+          link.download = `quarterly-utilization-portable-${timestamp}.html`;
+          link.hidden = true;
+          document.body.append(link);
+          link.click();
+          link.remove();
+          window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+          portableMessage.textContent = "Download started. Use that downloaded HTML file to carry your saved data; export again after making changes.";
+        } catch (error) {
+          portableMessage.textContent = "The portable copy could not be created in this browser.";
+          console.error("Could not create portable tracker copy:", error);
+        }
+      }
+
+      function render() {
+        const { year, quarter, start, end } = getPeriod();
+        const holidays = polishHolidays(year);
+        const cutoff = today < end ? today : end;
+        const elapsedDays = countWorkdays(start, cutoff, holidays);
+        const remainingStart = new Date(cutoff);
+        remainingStart.setDate(remainingStart.getDate() + 1);
+        const remainingDays = countWorkdays(remainingStart, end, holidays);
+        const quarterDays = countWorkdays(start, end, holidays);
+        const calendarQuarterHours = quarterDays * HOURS_PER_DAY;
+        const hasManualOverride = hasQuarterHoursOverride(year, quarter);
+        const quarterHours = getQuarterScheduledHours(year, quarter, calendarQuarterHours);
+        const scheduledHoursPerWorkday = quarterDays ? quarterHours / quarterDays : 0;
+        const elapsedHours = elapsedDays * scheduledHoursPerWorkday;
+        const remainingScheduledHours = Math.max(0, quarterHours - elapsedHours);
+        const targetHours = quarterHours * TARGET_RATE;
+        const loggedHours = entries.reduce((sum, entry) => {
+          const entryDate = dateFromKey(entry.date);
+          return entryDate >= start && entryDate <= end ? sum + entry.hours : sum;
+        }, 0);
+        const needed = Math.max(0, targetHours - loggedHours);
+        const utilization = elapsedHours ? loggedHours / elapsedHours * 100 : null;
+        const averageNeeded = remainingDays ? needed / remainingDays : null;
+        const progress = targetHours ? Math.min(100, loggedHours / targetHours * 100) : 0;
+        const isCurrentOrPastQuarter = start <= today;
+        const maxEntryDate = toKey(cutoff);
+
+        document.getElementById("utilization").textContent = utilization === null ? "Not started" : `${new Intl.NumberFormat("en-GB", { maximumFractionDigits: 1 }).format(utilization)}%`;
+        document.getElementById("utilization-detail").textContent = utilization === null
+          ? "no scheduled workdays have elapsed"
+          : `${formatHours(loggedHours)} productive / ${formatHours(elapsedHours)} scheduled${hasManualOverride ? " (prorated)" : ""}`;
+        document.getElementById("target").textContent = formatHours(targetHours);
+        document.getElementById("target-detail").textContent = `${formatHours(quarterHours)} ${hasManualOverride ? "manually set" : "scheduled"} × 65%`;
+        document.getElementById("needed").textContent = needed === 0 ? "Target met" : formatHours(needed);
+        document.getElementById("needed-detail").textContent = needed === 0 ? "you have reached the quarter target" : "productive hours to reach the target";
+        document.getElementById("remaining").textContent = String(remainingDays);
+        document.getElementById("remaining-detail").textContent =
+          `${formatHours(remainingScheduledHours)} scheduled hours remain${hasManualOverride ? " (prorated)" : ""}`;
+
+        const fill = document.getElementById("progress-fill");
+        fill.style.width = `${progress}%`;
+        const progressBar = document.querySelector('[role="progressbar"]');
+        progressBar.setAttribute("aria-valuenow", String(Math.round(progress)));
+        document.getElementById("progress-label").textContent = `${new Intl.NumberFormat("en-GB", { maximumFractionDigits: 1 }).format(progress)}% of required productive hours logged`;
+        const paceLabel = document.getElementById("pace-label");
+        paceLabel.className = "";
+        if (needed === 0) {
+          paceLabel.textContent = "Your productive hours have reached the 65% quarter target.";
+          paceLabel.classList.add("status");
+        } else if (!remainingDays) {
+          paceLabel.textContent = "Quarter ended before the target was reached.";
+          paceLabel.classList.add("status", "missed");
+        } else {
+          paceLabel.textContent = `${formatHours(averageNeeded)} productive per remaining workday to reach 65%.`;
+          if (averageNeeded > HOURS_PER_DAY) paceLabel.classList.add("status", "behind");
+        }
+
+        dateControl.min = toKey(start);
+        dateControl.max = maxEntryDate;
+        dateControl.disabled = !isCurrentOrPastQuarter;
+        saveButton.disabled = !isCurrentOrPastQuarter;
+        if (!dateControl.value || dateControl.value < dateControl.min || dateControl.value > dateControl.max) {
+          dateControl.value = dateControl.disabled ? "" : maxEntryDate;
+        }
+
+        const periodEntries = entries
+          .filter(entry => {
+            const date = dateFromKey(entry.date);
+            return date >= start && date <= end;
+          })
+          .sort((a, b) => b.date.localeCompare(a.date) || a.description.localeCompare(b.description));
+        const tbody = document.getElementById("entries");
+        tbody.replaceChildren();
+        document.getElementById("entry-count").textContent = `${periodEntries.length} ${periodEntries.length === 1 ? "entry" : "entries"}`;
+        if (!periodEntries.length) {
+          const row = document.createElement("tr");
+          const cell = document.createElement("td");
+          cell.colSpan = 4;
+          cell.className = "empty";
+          cell.textContent = "No entries for this quarter yet.";
+          row.append(cell);
+          tbody.append(row);
+        } else {
+          for (const entry of periodEntries) {
+            const row = document.createElement("tr");
+            const dateCell = document.createElement("td");
+            dateCell.textContent = formatDate(entry.date);
+            const descriptionCell = document.createElement("td");
+            descriptionCell.textContent = entry.description || "No description";
+            const hoursCell = document.createElement("td");
+            hoursCell.className = "numeric";
+            hoursCell.textContent = formatHours(entry.hours);
+            const actionCell = document.createElement("td");
+            actionCell.className = "actions";
+            const editButton = document.createElement("button");
+            editButton.type = "button";
+            editButton.className = "edit";
+            editButton.textContent = "Edit";
+            editButton.setAttribute("aria-label", `Edit ${entry.description || "entry"} on ${formatDate(entry.date)}`);
+            editButton.addEventListener("click", () => {
+              editingId = entry.id;
+              dateControl.value = entry.date;
+              descriptionControl.value = entry.description;
+              hoursControl.value = String(entry.hours);
+              saveButton.textContent = "Update entry";
+              cancelEditButton.hidden = false;
+              entryMessage.textContent = `Editing ${entry.description || "entry"} from ${formatDate(entry.date)}.`;
+              entryMessage.classList.remove("error");
+              form.scrollIntoView({ behavior: "smooth", block: "center" });
+            });
+            const removeButton = document.createElement("button");
+            removeButton.type = "button";
+            removeButton.className = "delete";
+            removeButton.textContent = "Remove";
+            removeButton.setAttribute("aria-label", `Remove ${entry.description || "entry"} on ${formatDate(entry.date)}`);
+            removeButton.addEventListener("click", () => {
+              const nextEntries = entries.filter(item => item.id !== entry.id);
+              if (saveEntries(nextEntries)) {
+                if (editingId === entry.id) resetForm();
+                entryMessage.textContent = "Entry removed.";
+                entryMessage.classList.remove("error");
+                render();
+              }
+            });
+            actionCell.append(editButton, removeButton);
+            row.append(dateCell, descriptionCell, hoursCell, actionCell);
+            tbody.append(row);
+          }
+        }
+        if (!reportResults.hidden) renderReport();
+      }
+
+      function resetForm() {
+        editingId = null;
+        descriptionControl.value = "";
+        hoursControl.value = "";
+        saveButton.textContent = "Save hours";
+        cancelEditButton.hidden = true;
+      }
+
+      quarterControl.addEventListener("change", () => {
+        resetForm();
+        entryMessage.textContent = "";
+        render();
+      });
+      yearControl.addEventListener("change", () => {
+        const year = Number(yearControl.value);
+        if (Number.isInteger(year)) {
+          if (year < 2020) yearControl.value = "2020";
+          if (year > 2100) yearControl.value = "2100";
+        }
+        resetForm();
+        entryMessage.textContent = "";
+        render();
+      });
+
+      cancelEditButton.addEventListener("click", () => {
+        resetForm();
+        entryMessage.textContent = "Edit cancelled.";
+        entryMessage.classList.remove("error");
+      });
+
+      form.addEventListener("submit", event => {
+        event.preventDefault();
+        entryMessage.classList.remove("error");
+        const { start, end } = getPeriod();
+        const key = dateControl.value;
+        const description = descriptionControl.value.trim();
+        const hours = Number(hoursControl.value);
+        const selectedDate = key ? dateFromKey(key) : null;
+        const validDate = selectedDate && selectedDate >= start && selectedDate <= end &&
+          selectedDate <= today && isWorkday(selectedDate, polishHolidays(selectedDate.getFullYear()));
+        if (!validDate) {
+          entryMessage.textContent = "Choose a Monday–Friday workday in this quarter, no later than today. Polish public holidays are excluded.";
+          entryMessage.classList.add("error");
+          return;
+        }
+        if (!description || description.length > 120) {
+          entryMessage.textContent = "Enter a customer, project, or assignment name (up to 120 characters).";
+          entryMessage.classList.add("error");
+          return;
+        }
+        if (!Number.isFinite(hours) || hours < 0 || hours > HOURS_PER_DAY || Math.round(hours * 4) !== hours * 4) {
+          entryMessage.textContent = "Enter a number from 0 to 8 in quarter-hour increments.";
+          entryMessage.classList.add("error");
+          return;
+        }
+        const savedId = editingId;
+        const alreadyLogged = entries.reduce((sum, entry) =>
+          entry.date === key && entry.id !== savedId ? sum + entry.hours : sum, 0);
+        if (alreadyLogged + hours > HOURS_PER_DAY) {
+          entryMessage.textContent = `This date already has ${formatHours(alreadyLogged)} assigned. Total productive hours for a workday cannot exceed 8.`;
+          entryMessage.classList.add("error");
+          return;
+        }
+        const nextEntries = savedId
+          ? entries.map(entry => entry.id === savedId ? { ...entry, date: key, hours, description } : entry)
+          : [...entries, { id: `entry-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, date: key, hours, description }];
+        if (saveEntries(nextEntries)) {
+          setNotice("");
+          resetForm();
+          entryMessage.textContent = savedId ? "Assignment updated." : "Assignment hours saved.";
+          render();
+        }
+      });
+
+      downloadPortableButton.addEventListener("click", downloadPortableCopy);
+
+      quarterControl.value = String(Math.floor(today.getMonth() / 3) + 1);
+      yearControl.value = String(today.getFullYear());
+      portableData = readPortableData();
+      loadEntries();
+      loadScheduledHoursOverrides();
+      initializeReportControls();
+      initializeReportTableControls();
+      initializeScheduledHoursControls();
+      render();
+      renderReport();
+    })();
+  </script>
+</body>
+</html>
